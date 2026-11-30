@@ -380,6 +380,7 @@ def main() -> None:
 
     predictions = load_experiment_predictions(project_root, 'fitness_ucf')
     zero_shot_preds = load_experiment_predictions(project_root, 'ucf101_official')
+    mine_repro_preds = load_experiment_predictions(project_root, 'ucf101_mine')
     ffmpeg_exe = None if args.public_only else resolve_ffmpeg()
 
     if args.public_only:
@@ -395,11 +396,14 @@ def main() -> None:
             raise KeyError(f'Missing {fd} in fitness_ucf predictions.csv')
         pred_row = predictions[fd]
         zs_row = zero_shot_preds.get(fd, {})
+        mine_row = mine_repro_preds.get(fd, {})
         true_cls = pred_row['true']
         pred_cls = pred_row['pred_kway']
         conf_kway = float(pred_row['conf_kway'])
         zs_pred_cls = zs_row.get('pred_kway', pred_cls)
         zs_conf = float(zs_row.get('conf_kway', conf_kway))
+        mine_pred_cls = mine_row.get('pred_kway', pred_cls)
+        mine_conf = float(mine_row.get('conf_kway', conf_kway))
 
         stem, seg_k = parse_frame_dir(fd, true_cls)
         pose_path = project_root / 'selfdata' / 'poses' / true_cls / f'{stem}.pkl'
@@ -484,6 +488,9 @@ def main() -> None:
             'zeroShotPredClass': zs_pred_cls,
             'zeroShotPredLabelZh': CLASSES[zs_pred_cls][0],
             'zeroShotConf': round(zs_conf, 3),
+            'minePredClass': mine_pred_cls,
+            'minePredLabelZh': CLASSES[mine_pred_cls][0],
+            'mineConf': round(mine_conf, 3),
             'isError': item['is_error'],
             'durationSec': round(duration_sec, 2),
             'width': img_w,
@@ -506,10 +513,41 @@ def main() -> None:
             'meanClassAcc': 97.18,
             'ucfReproTop1': 86.36,
             'experimentComparison': [
-                {'name': '从零训练', 'acc': 84.72, 'highlight': False},
-                {'name': 'UCF101 零样本', 'acc': 94.25, 'highlight': False},
-                {'name': 'K400 预训练微调', 'acc': 95.39, 'highlight': False},
-                {'name': 'UCF101 迁移微调', 'acc': 96.97, 'highlight': True},
+                {
+                    'name': '官方 UCF101 零样本',
+                    'acc': 94.25,
+                    'origin': 'official',
+                    'tagZh': '官方原模型',
+                    'highlight': False,
+                },
+                {
+                    'name': '本组从零训练',
+                    'acc': 84.72,
+                    'origin': 'ours',
+                    'tagZh': '本组训练',
+                    'highlight': False,
+                },
+                {
+                    'name': '本组单卡复现 UCF101',
+                    'acc': 91.33,
+                    'origin': 'ours',
+                    'tagZh': '本组训练',
+                    'highlight': False,
+                },
+                {
+                    'name': '本组 K400 预训练微调',
+                    'acc': 95.39,
+                    'origin': 'ours',
+                    'tagZh': '本组训练',
+                    'highlight': False,
+                },
+                {
+                    'name': '本组 UCF101 迁移微调',
+                    'acc': 96.97,
+                    'origin': 'ours',
+                    'tagZh': '本组训练',
+                    'highlight': True,
+                },
             ],
             'perClassAcc': per_class_acc,
         },

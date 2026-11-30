@@ -1,24 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
-import { PosePlayer } from './components/PosePlayer';
+import { PosePlayer, type ModelCompareInfo } from './components/PosePlayer';
+import { ResultPanel } from './components/ResultPanel';
 import { UploadIcon } from './components/Icons';
 import { analyzeUploadedVideo } from './utils/uploadAnalyzer';
-import type { ClassifierModel, Manifest, PoseData, SampleMeta } from './types';
+import type { ClassifierModel, ExperimentSummary, Manifest, PoseData, SampleMeta } from './types';
 
 interface Clip {
   title: string;
   url: string;
   pose: PoseData;
   result: string;
+  modelCompare?: ModelCompareInfo;
 }
 
 async function readJson<T>(path: string): Promise<T> {
-  const response = await fetch(path);
+  const response = await fetch(path, { cache: 'no-cache' });
   if (!response.ok) throw new Error('资源加载失败，请重新选择视频。');
   return response.json();
 }
 
 export default function App() {
   const [samples, setSamples] = useState<SampleMeta[]>([]);
+  const [experiment, setExperiment] = useState<ExperimentSummary | null>(null);
   const [clip, setClip] = useState<Clip | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState('');
@@ -37,21 +40,51 @@ export default function App() {
       const pose = await readJson<PoseData>('./' + sample.pose);
       if (version.current !== request) return;
       setSelection(sample.id);
-      setClip({ title: sample.title, url: './' + sample.video, pose,
-        result: sample.isError ? `真实：${sample.trueLabelZh} · 预测：${sample.predLabelZh}` : `预测：${sample.predLabelZh}` });
+      const confPct = `${(sample.confKway * 100).toFixed(1)}%`;
+      const resultText = sample.isError
+        ? `真实：${sample.trueLabelZh} · 本组微调误判为：${sample.predLabelZh}（${confPct}）`
+        : `本组微调预测：${sample.predLabelZh}（${confPct}）`;
+
+      setClip({
+        title: sample.title,
+        url: './' + sample.video,
+        pose,
+        result: resultText,
+        modelCompare: {
+          officialLabel: sample.zeroShotPredLabelZh,
+          officialConf: sample.zeroShotConf,
+          mineLabel: sample.minePredLabelZh ?? sample.predLabelZh,
+          mineConf: sample.mineConf ?? sample.confKway,
+          finetunedLabel: sample.predLabelZh,
+          finetunedConf: sample.confKway,
+          isError: sample.isError,
+          zeroShotFixed:
+            sample.zeroShotPredClass !== sample.trueClass &&
+            sample.predClass === sample.trueClass,
+        },
+      });
     } catch (err) {
-      if (version.current === request) setError(err instanceof Error ? err.message : '示例加载失败。');
+      if (version.current === request) {
+        setError(err instanceof Error ? err.message : '示例加载失败。');
+      }
     }
   }
 
   useEffect(() => {
     let active = true;
-    readJson<Manifest>('./samples/manifest.json').then(data => {
-      if (!active) return;
-      setSamples(data.samples);
-      classifierPath.current = data.classifier;
-      if (data.samples[0] && !working.current && !version.current) void selectSample(data.samples[0]);
-    }).catch(() => { if (active) setError('示例加载失败，仍可上传本地视频。'); });
+    readJson<Manifest>('./samples/manifest.json')
+      .then((data) => {
+        if (!active) return;
+        setSamples(data.samples);
+        setExperiment(data.experiment);
+        classifierPath.current = data.classifier;
+        if (data.samples[0] && !working.current && !version.current) {
+          void selectSample(data.samples[0]);
+        }
+      })
+      .catch(() => {
+        if (active) setError('示例加载失败，仍可上传本地视频。');
+      });
     return () => {
       active = false;
       if (uploadedUrl.current) URL.revokeObjectURL(uploadedUrl.current);
@@ -67,12 +100,20 @@ export default function App() {
     const url = URL.createObjectURL(file);
     try {
       const model = classifierPath.current
-        ? await readJson<ClassifierModel>('./' + classifierPath.current).catch(() => null) : null;
+        ? await readJson<ClassifierModel>('./' + classifierPath.current).catch(() => null)
+        : null;
       const { pose, prediction } = await analyzeUploadedVideo(url, file.name, model, setProgress);
       if (uploadedUrl.current) URL.revokeObjectURL(uploadedUrl.current);
       uploadedUrl.current = url;
       setSelection('upload');
-      setClip({ title: file.name, url, pose, result: prediction ? `本地分类：${prediction.predLabelZh}` : '骨架提取完成' });
+      setClip({
+        title: file.name,
+        url,
+        pose,
+        result: prediction
+          ? `本组本地分类器：${prediction.predLabelZh}（${(prediction.conf * 100).toFixed(1)}%）`
+          : '骨架提取完成',
+      });
     } catch (err) {
       URL.revokeObjectURL(url);
       setError(err instanceof Error ? err.message : '分析失败，请重试。');
@@ -82,29 +123,66 @@ export default function App() {
     }
   }
 
-  return <main onDragOver={e => e.preventDefault()} onDrop={e => {
-    e.preventDefault();
-    const file = e.dataTransfer.files[0];
-    if (file) void upload(file);
-  }}>
-    <header><strong>PoseC3D</strong><label className="examples">示例
-      <select aria-label="选择实拍示例" value={selection} disabled={progress !== null}
-        onChange={e => { const sample = samples.find(s => s.id === e.target.value); if (sample) void selectSample(sample); }}>
-        {!selection && <option value="">选择</option>}
-        {selection === 'upload' && <option value="upload">我的视频</option>}
-        {samples.map(sample => <option key={sample.id} value={sample.id}>{sample.title}</option>)}
-      </select></label></header>
-    <section className="hero">
-      <h1>人体动作识别</h1>
-      <input type="file" ref={input} accept="video/*" hidden onChange={e => {
-        const file = e.target.files?.[0]; e.target.value = ''; if (file) void upload(file);
-      }} />
-      <button className="upload" disabled={progress !== null} onClick={() => input.current?.click()}>
-        <UploadIcon size={20}/>{progress === null ? '上传视频' : `分析中 ${Math.round(progress * 100)}%`}
-      </button>
-      {error && <p role="alert">{error}</p>}
-    </section>
-    {clip && progress === null && <PosePlayer key={clip.url} {...clip}/>}
-  </main>;
-}
+  return (
+    <main
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        const file = e.dataTransfer.files[0];
+        if (file) void upload(file);
+      }}
+    >
+      <header>
+        <strong>PoseC3D</strong>
+        <label className="examples">
+          示例
+          <select
+            aria-label="选择实拍示例"
+            value={selection}
+            disabled={progress !== null}
+            onChange={(e) => {
+              const sample = samples.find((s) => s.id === e.target.value);
+              if (sample) void selectSample(sample);
+            }}
+          >
+            {!selection && <option value="">选择</option>}
+            {selection === 'upload' && <option value="upload">我的视频</option>}
+            {samples.map((sample) => (
+              <option key={sample.id} value={sample.id}>
+                {sample.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      </header>
 
+      <section className="hero">
+        <h1>人体动作识别</h1>
+        <input
+          type="file"
+          ref={input}
+          accept="video/*"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) void upload(file);
+          }}
+        />
+        <button
+          className="upload"
+          disabled={progress !== null}
+          onClick={() => input.current?.click()}
+        >
+          <UploadIcon size={20} />
+          {progress === null ? '上传视频' : `分析中 ${Math.round(progress * 100)}%`}
+        </button>
+        {error && <p role="alert">{error}</p>}
+      </section>
+
+      {clip && progress === null && <PosePlayer key={clip.url} {...clip} />}
+
+      {experiment && <ResultPanel experiment={experiment} />}
+    </main>
+  );
+}

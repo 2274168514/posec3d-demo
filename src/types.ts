@@ -1,6 +1,8 @@
 export interface ExperimentBar {
   name: string;
   acc: number;
+  origin: 'official' | 'ours';
+  tagZh: string;
   highlight: boolean;
 }
 
@@ -34,6 +36,9 @@ export interface SampleMeta {
   zeroShotPredClass: string;
   zeroShotPredLabelZh: string;
   zeroShotConf: number;
+  minePredClass: string;
+  minePredLabelZh: string;
+  mineConf: number;
   isError: boolean;
   durationSec: number;
   width: number;
@@ -94,4 +99,4 @@ export interface PosePrediction {
 
 export type DisplayMode = 'video' | 'skeleton-only';
 export type ViewLayoutMode = 'single' | 'compare';
-export type CompareRightMode = 'heatmap' | 'sample';
+export type CompareRightMode = 'skeleton' | 'heatmap' | 'sample';

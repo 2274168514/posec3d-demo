@@ -8,23 +8,38 @@
     "ucfReproTop1": 86.36,
     "experimentComparison": [
       {
-        "name": "从零训练",
-        "acc": 84.72,
-        "highlight": false
-      },
-      {
-        "name": "UCF101 零样本",
+        "name": "官方 UCF101 零样本",
         "acc": 94.25,
+        "origin": "official",
+        "tagZh": "官方原模型",
         "highlight": false
       },
       {
-        "name": "K400 预训练微调",
+        "name": "本组从零训练",
+        "acc": 84.72,
+        "origin": "ours",
+        "tagZh": "本组训练",
+        "highlight": false
+      },
+      {
+        "name": "本组单卡复现 UCF101",
+        "acc": 91.33,
+        "origin": "ours",
+        "tagZh": "本组训练",
+        "highlight": false
+      },
+      {
+        "name": "本组 K400 预训练微调",
         "acc": 95.39,
+        "origin": "ours",
+        "tagZh": "本组训练",
         "highlight": false
       },
       {
-        "name": "UCF101 迁移微调",
+        "name": "本组 UCF101 迁移微调",
         "acc": 96.97,
+        "origin": "ours",
+        "tagZh": "本组训练",
         "highlight": true
       }
     ],
@@ -80,6 +95,9 @@
       "zeroShotPredClass": "squat",
       "zeroShotPredLabelZh": "深蹲",
       "zeroShotConf": 0.973,
+      "minePredClass": "squat",
+      "minePredLabelZh": "深蹲",
+      "mineConf": 0.6,
       "isError": false,
       "durationSec": 6.0,
       "width": 256,
@@ -101,6 +119,9 @@
       "zeroShotPredClass": "jumping_jack",
       "zeroShotPredLabelZh": "开合跳",
       "zeroShotConf": 0.988,
+      "minePredClass": "jumping_jack",
+      "minePredLabelZh": "开合跳",
+      "mineConf": 0.982,
       "isError": false,
       "durationSec": 6.0,
       "width": 256,
@@ -122,6 +143,9 @@
       "zeroShotPredClass": "squat",
       "zeroShotPredLabelZh": "深蹲",
       "zeroShotConf": 0.758,
+      "minePredClass": "squat",
+      "minePredLabelZh": "深蹲",
+      "mineConf": 0.557,
       "isError": false,
       "durationSec": 6.01,
       "width": 256,
@@ -143,6 +167,9 @@
       "zeroShotPredClass": "push_up",
       "zeroShotPredLabelZh": "俯卧撑",
       "zeroShotConf": 1.0,
+      "minePredClass": "push_up",
+      "minePredLabelZh": "俯卧撑",
+      "mineConf": 0.999,
       "isError": false,
       "durationSec": 6.0,
       "width": 455,
@@ -164,6 +191,9 @@
       "zeroShotPredClass": "wall_push_up",
       "zeroShotPredLabelZh": "扶墙俯卧撑",
       "zeroShotConf": 1.0,
+      "minePredClass": "wall_push_up",
+      "minePredLabelZh": "扶墙俯卧撑",
+      "mineConf": 0.998,
       "isError": false,
       "durationSec": 6.0,
       "width": 256,
@@ -185,6 +215,9 @@
       "zeroShotPredClass": "squat",
       "zeroShotPredLabelZh": "深蹲",
       "zeroShotConf": 0.733,
+      "minePredClass": "squat",
+      "minePredLabelZh": "深蹲",
+      "mineConf": 0.995,
       "isError": true,
       "durationSec": 6.0,
       "width": 256,
