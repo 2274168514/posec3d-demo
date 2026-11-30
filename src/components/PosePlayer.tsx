@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PoseData, PoseFrame } from '../types';
-import { BarChartIcon, CompareIcon, PauseIcon, PlayIcon, ReplayIcon, SkeletonIcon } from './Icons';
+import { CompareIcon, PauseIcon, PlayIcon, ReplayIcon, SkeletonIcon } from './Icons';
 
 export interface ModelCompareInfo {
   officialLabel: string;
@@ -18,12 +18,9 @@ export interface PosePlayerProps {
   url: string;
   pose: PoseData;
   result: string;
-  modelCompare?: ModelCompareInfo;
   autoCycle?: boolean;
   onToggleAutoCycle?: () => void;
   onEnded?: () => void;
-  showModelCompare?: boolean;
-  onToggleModelCompare?: () => void;
 }
 
 type PlayerViewMode = 'split' | 'overlay';
@@ -167,12 +164,9 @@ export function PosePlayer({
   url,
   pose,
   result,
-  modelCompare,
   autoCycle = false,
   onToggleAutoCycle,
   onEnded,
-  showModelCompare = false,
-  onToggleModelCompare,
 }: PosePlayerProps) {
   const viewerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -531,28 +525,7 @@ export function PosePlayer({
       </div>
 
       <footer>
-        <div className="footer-main">
-          <strong data-testid="footer-result">{result}</strong>
-          {showModelCompare && modelCompare && (
-            <div className="footer-compare" data-testid="footer-model-compare">
-              <span>
-                <em className="origin-badge official">官方原模型</em>
-                UCF101 零样本：{modelCompare.officialLabel} {(modelCompare.officialConf * 100).toFixed(1)}%
-              </span>
-              <span>
-                <em className="origin-badge ours">本组训练</em>
-                单卡复现：{modelCompare.mineLabel} {(modelCompare.mineConf * 100).toFixed(1)}%
-              </span>
-              <span>
-                <em className="origin-badge ours">本组训练</em>
-                迁移微调：{modelCompare.finetunedLabel} {(modelCompare.finetunedConf * 100).toFixed(1)}%
-              </span>
-              {modelCompare.zeroShotFixed && (
-                <em className="origin-badge fixed">微调纠偏</em>
-              )}
-            </div>
-          )}
-        </div>
+        <strong data-testid="footer-result">{result}</strong>
 
         <div className="footer-actions">
           {onToggleAutoCycle && (
@@ -586,18 +559,6 @@ export function PosePlayer({
             <CompareIcon size={16} />
             <span>{viewMode === 'split' ? '骨架对比中' : '视频叠加中'}</span>
           </button>
-
-          {onToggleModelCompare && (
-            <button
-              type="button"
-              className={showModelCompare ? 'active' : ''}
-              onClick={onToggleModelCompare}
-              data-testid="toggle-model-compare"
-            >
-              <BarChartIcon size={16} />
-              <span>{showModelCompare ? '收起模型对比' : '查看模型对比'}</span>
-            </button>
-          )}
         </div>
       </footer>
     </section>

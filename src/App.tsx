@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PosePlayer, type ModelCompareInfo } from './components/PosePlayer';
 import { ResultPanel } from './components/ResultPanel';
-import { UploadIcon } from './components/Icons';
+import { BarChartIcon, UploadIcon } from './components/Icons';
 import { analyzeUploadedVideo } from './utils/uploadAnalyzer';
 import type { ClassifierModel, ExperimentSummary, Manifest, PoseData, SampleMeta } from './types';
 
@@ -27,7 +27,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [selection, setSelection] = useState('');
   const [autoCycle, setAutoCycle] = useState(true);
-  const [showComparePanel, setShowComparePanel] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const input = useRef<HTMLInputElement>(null);
   const version = useRef(0);
@@ -144,26 +144,40 @@ export default function App() {
     >
       <header>
         <strong>PoseC3D</strong>
-        <label className="examples">
-          示例
-          <select
-            aria-label="选择实拍示例"
-            value={selection}
-            disabled={progress !== null}
-            onChange={(e) => {
-              const sample = samples.find((s) => s.id === e.target.value);
-              if (sample) void selectSample(sample);
-            }}
-          >
-            {!selection && <option value="">选择</option>}
-            {selection === 'upload' && <option value="upload">我的视频</option>}
-            {samples.map((sample) => (
-              <option key={sample.id} value={sample.id}>
-                {sample.title}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="header-right">
+          <label className="examples">
+            示例
+            <select
+              aria-label="选择实拍示例"
+              value={selection}
+              disabled={progress !== null}
+              onChange={(e) => {
+                const sample = samples.find((s) => s.id === e.target.value);
+                if (sample) void selectSample(sample);
+              }}
+            >
+              {!selection && <option value="">选择</option>}
+              {selection === 'upload' && <option value="upload">我的视频</option>}
+              {samples.map((sample) => (
+                <option key={sample.id} value={sample.id}>
+                  {sample.title}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {experiment && (
+            <button
+              type="button"
+              className="menu-btn"
+              onClick={() => setMenuOpen(true)}
+              data-testid="open-model-menu"
+            >
+              <BarChartIcon size={16} />
+              <span>模型对比</span>
+            </button>
+          )}
+        </div>
       </header>
 
       <section className="hero">
@@ -193,18 +207,27 @@ export default function App() {
       {clip && progress === null && (
         <PosePlayer
           key={clip.url}
-          {...clip}
+          title={clip.title}
+          url={clip.url}
+          pose={clip.pose}
+          result={clip.result}
           autoCycle={selection !== 'upload' && autoCycle}
           onToggleAutoCycle={
             selection !== 'upload' ? () => setAutoCycle((v) => !v) : undefined
           }
           onEnded={handleVideoEnded}
-          showModelCompare={showComparePanel}
-          onToggleModelCompare={() => setShowComparePanel((v) => !v)}
         />
       )}
 
-      {showComparePanel && experiment && <ResultPanel experiment={experiment} />}
+      {experiment && (
+        <ResultPanel
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          experiment={experiment}
+          resultText={clip?.result}
+          modelCompare={clip?.modelCompare}
+        />
+      )}
     </main>
   );
 }
