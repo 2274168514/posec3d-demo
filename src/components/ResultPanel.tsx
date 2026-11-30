@@ -5,6 +5,7 @@ import { AlertCircleIcon, CheckCircleIcon, SparklesIcon } from './Icons';
 interface ResultPanelProps {
   sample: SampleMeta;
   experiment: ExperimentSummary;
+  comparingSample: SampleMeta | null;
   uploadAnalyzing: boolean;
   uploadProgress: number;
   uploadPrediction: PosePrediction | null;
@@ -13,12 +14,14 @@ interface ResultPanelProps {
 export const ResultPanel: React.FC<ResultPanelProps> = ({
   sample,
   experiment,
+  comparingSample,
   uploadAnalyzing,
   uploadProgress,
   uploadPrediction,
 }) => {
   const isUploaded = Boolean(sample.isUploaded);
   const isError = !isUploaded && sample.isError;
+  const sidePrefix = comparingSample ? '左侧主样本 · ' : '';
 
   const predLabel = isUploaded
     ? uploadPrediction?.predLabelZh ?? (uploadAnalyzing ? '识别中…' : '等待识别')
@@ -46,17 +49,17 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
         {isUploaded ? (
           <span className="status-pill upload" data-testid="status-pill">
             <SparklesIcon size={17} />
-            <span>实时上传识别</span>
+            <span>{sidePrefix}实时上传识别</span>
           </span>
         ) : isError ? (
           <span className="status-pill err" data-testid="status-pill">
             <AlertCircleIcon size={17} />
-            <span>误判示例</span>
+            <span>{sidePrefix}误判示例</span>
           </span>
         ) : (
           <span className="status-pill ok" data-testid="status-pill">
             <CheckCircleIcon size={17} />
-            <span>识别正确</span>
+            <span>{sidePrefix}识别正确</span>
           </span>
         )}
       </div>
@@ -141,6 +144,34 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
           </span>
         </div>
       </div>
+
+      {comparingSample && (
+        <div
+          className={`right-compare-summary ${comparingSample.isError ? 'err' : 'ok'}`}
+          data-testid="right-compare-summary"
+        >
+          <div className="right-compare-top">
+            <span className="right-compare-title">右侧对比样本</span>
+            <span className={`right-compare-badge ${comparingSample.isError ? 'err' : 'ok'}`}>
+              {comparingSample.isError ? '误判示例' : '识别正确'}
+            </span>
+          </div>
+          <div className="right-compare-body">
+            {comparingSample.isError ? (
+              <strong>
+                实际 {comparingSample.trueLabelZh} → 判为 {comparingSample.predLabelZh}
+              </strong>
+            ) : (
+              <strong>
+                预测 {comparingSample.predLabelZh}（真实 {comparingSample.trueLabelZh}）
+              </strong>
+            )}
+            <span className="right-compare-conf">
+              {(comparingSample.confKway * 100).toFixed(1)}%
+            </span>
+          </div>
+        </div>
+      )}
 
       {isUploaded && uploadPrediction ? (
         <div className="compare-card">

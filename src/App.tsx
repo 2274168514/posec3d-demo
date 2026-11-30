@@ -14,11 +14,13 @@ import { PosePlayer } from './components/PosePlayer';
 import { ResultPanel } from './components/ResultPanel';
 import type {
   ClassifierModel,
+  CompareRightMode,
   DisplayMode,
   Manifest,
   PoseData,
   PosePrediction,
   SampleMeta,
+  ViewLayoutMode,
 } from './types';
 import { analyzeUploadedVideo } from './utils/uploadAnalyzer';
 
@@ -30,6 +32,8 @@ export const App: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [compareSampleId, setCompareSampleId] = useState<string | null>(null);
   const [displayMode, setDisplayMode] = useState<DisplayMode>('video');
+  const [layoutMode, setLayoutMode] = useState<ViewLayoutMode>('compare');
+  const [compareRightMode, setCompareRightMode] = useState<CompareRightMode>('heatmap');
 
   const [poseData, setPoseData] = useState<PoseData | null>(null);
   const [comparePoseData, setComparePoseData] = useState<PoseData | null>(null);
@@ -47,7 +51,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('./samples/manifest.json')
+    fetch('./samples/manifest.json', { cache: 'no-cache' })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json() as Promise<Manifest>;
@@ -57,9 +61,13 @@ export const App: React.FC = () => {
         setManifest(data);
         setDisplayMode(data.defaultDisplayMode);
         if (data.samples.length > 0) {
-          setSelectedId(data.samples[0].id);
+          const first = data.samples[0];
+          setSelectedId(first.id);
+          setLayoutMode(first.orientation === 'portrait' ? 'compare' : 'single');
           const counterpart =
-            data.samples.find((s) => s.isError) ?? data.samples[1] ?? data.samples[0];
+            data.samples.find((s) => !s.isError && s.trueClass === 'lunge' && s.id !== first.id) ??
+            data.samples.find((s) => !s.isError && s.id !== first.id) ??
+            data.samples[0];
           setCompareSampleId(counterpart.id);
         }
         if (data.classifier) {
@@ -103,8 +111,18 @@ export const App: React.FC = () => {
     if (compareSampleId && compareSampleId !== currentSample?.id) {
       return allSamples.find((s) => s.id === compareSampleId) ?? null;
     }
-    return allSamples.find((s) => s.id !== currentSample?.id) ?? currentSample;
+    return (
+      allSamples.find((s) => !s.isError && s.id !== currentSample?.id) ??
+      allSamples.find((s) => s.id !== currentSample?.id) ??
+      currentSample
+    );
   }, [allSamples, compareSampleId, currentSample]);
+
+  // Adapt layout mode automatically when switching between portrait and landscape clips
+  useEffect(() => {
+    if (!currentSample) return;
+    setLayoutMode(currentSample.orientation === 'portrait' ? 'compare' : 'single');
+  }, [currentSample?.id, currentSample?.orientation]);
 
   const loadPose = useCallback(
     async (sample: SampleMeta | null): Promise<PoseData | null> => {
@@ -214,6 +232,7 @@ export const App: React.FC = () => {
       setUploadedSample(newSample);
       setSelectedId(id);
       setDisplayMode('video');
+      setCompareRightMode('heatmap');
       setUploadAnalyzing(true);
       setUploadProgress(0);
       setUploadPrediction(null);
@@ -307,6 +326,9 @@ export const App: React.FC = () => {
     },
   ];
 
+  const activeComparingSample =
+    layoutMode === 'compare' && compareRightMode === 'sample' ? compareSample : null;
+
   return (
     <div className="app-shell">
       <header className="page-header">
@@ -353,6 +375,10 @@ export const App: React.FC = () => {
             onToggleDisplayMode={
               currentSample.video && !currentSample.isUploaded ? setDisplayMode : null
             }
+            layoutMode={layoutMode}
+            onChangeLayoutMode={setLayoutMode}
+            compareRightMode={compareRightMode}
+            onChangeCompareRightMode={setCompareRightMode}
             allSamples={allSamples}
             compareSample={compareSample}
             comparePose={comparePoseData}
@@ -414,6 +440,7 @@ export const App: React.FC = () => {
           <ResultPanel
             sample={currentSample}
             experiment={manifest.experiment}
+            comparingSample={activeComparingSample}
             uploadAnalyzing={uploadAnalyzing}
             uploadProgress={uploadProgress}
             uploadPrediction={uploadPrediction}
@@ -446,7 +473,7 @@ export const App: React.FC = () => {
               <h2>四组初始化与迁移微调对比</h2>
             </div>
             <div className="bar-stack">
-              {manifest.experiment.experimentComparison.map((item) => (
+              {(manifest.experiment.experimentComparison ?? []).map((item) => (
                 <div key={item.name} className="metric-bar-row">
                   <span className={`metric-label ${item.highlight ? 'highlight' : ''}`}>
                     {item.name}
@@ -471,9 +498,10 @@ export const App: React.FC = () => {
               <h2>五类动作六折测试准确率</h2>
             </div>
             <div className="bar-stack">
-              {manifest.experiment.perClassAcc.map((item) => {
+              {(manifest.experiment.perClassAcc ?? []).map((item) => {
                 const target = regularSamples.find((s) => s.trueClass === item.cls);
-                const isSelected = currentSample.trueClass === item.cls && !currentSample.isError;
+                const isSelected =
+                  currentSample.trueClass === item.cls && !currentSample.isError;
                 return (
                   <button
                     key={item.cls}

@@ -26,6 +26,10 @@ interface PosePlayerProps {
   poseError: string | null;
   displayMode: DisplayMode;
   onToggleDisplayMode: ((mode: DisplayMode) => void) | null;
+  layoutMode: ViewLayoutMode;
+  onChangeLayoutMode: (mode: ViewLayoutMode) => void;
+  compareRightMode: CompareRightMode;
+  onChangeCompareRightMode: (mode: CompareRightMode) => void;
   allSamples: SampleMeta[];
   compareSample: SampleMeta | null;
   comparePose: PoseData | null;
@@ -251,6 +255,10 @@ export const PosePlayer: React.FC<PosePlayerProps> = ({
   poseError,
   displayMode,
   onToggleDisplayMode,
+  layoutMode,
+  onChangeLayoutMode,
+  compareRightMode,
+  onChangeCompareRightMode,
   allSamples,
   compareSample,
   comparePose,
@@ -266,10 +274,6 @@ export const PosePlayer: React.FC<PosePlayerProps> = ({
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [showSkeleton, setShowSkeleton] = useState(true);
-  const [layoutMode, setLayoutMode] = useState<ViewLayoutMode>(
-    sample.orientation === 'portrait' ? 'compare' : 'single',
-  );
-  const [compareRightMode, setCompareRightMode] = useState<CompareRightMode>('heatmap');
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(sample.durationSec);
   const [videoFailed, setVideoFailed] = useState(false);
@@ -349,11 +353,6 @@ export const PosePlayer: React.FC<PosePlayerProps> = ({
       );
     }
   }, []);
-
-  // Auto-fit portrait clips into dual widescreen and landscape clips into full widescreen
-  useEffect(() => {
-    setLayoutMode(sample.orientation === 'portrait' ? 'compare' : 'single');
-  }, [sample.id, sample.orientation]);
 
   useEffect(() => {
     playingRef.current = false;
@@ -538,10 +537,24 @@ export const PosePlayer: React.FC<PosePlayerProps> = ({
   const totalDur = duration || sample.durationSec || 6;
   const progressPct = Math.min(100, Math.max(0, (currentTime / totalDur) * 100));
 
+  const isSampleCompare = layoutMode === 'compare' && compareRightMode === 'sample';
+
+  const leftPaneLabel = isSampleCompare
+    ? sample.isError
+      ? `左侧 · 实际${sample.trueLabelZh}（误判${sample.predLabelZh} ${(sample.confKway * 100).toFixed(1)}%）`
+      : `左侧 · ${sample.title} ${(sample.confKway * 100).toFixed(1)}%`
+    : isVideoActive
+      ? '实拍视频 + 骨架'
+      : sample.title;
+
   const rightPaneLabel =
     compareRightMode === 'heatmap'
       ? 'PoseC3D 高斯热图'
-      : compareSample?.title ?? sample.title;
+      : compareSample
+        ? compareSample.isError
+          ? `右侧对比 · 实际${compareSample.trueLabelZh}→判为${compareSample.predLabelZh} ${(compareSample.confKway * 100).toFixed(1)}%`
+          : `右侧对比 · ${compareSample.title} ${(compareSample.confKway * 100).toFixed(1)}%`
+        : sample.title;
 
   return (
     <section
@@ -578,7 +591,7 @@ export const PosePlayer: React.FC<PosePlayerProps> = ({
               <button
                 type="button"
                 className={`seg-btn ${compareRightMode === 'heatmap' ? 'active' : ''}`}
-                onClick={() => setCompareRightMode('heatmap')}
+                onClick={() => onChangeCompareRightMode('heatmap')}
                 data-testid="compare-heatmap-btn"
               >
                 <HeatmapIcon size={16} />
@@ -587,7 +600,7 @@ export const PosePlayer: React.FC<PosePlayerProps> = ({
               <button
                 type="button"
                 className={`seg-btn ${compareRightMode === 'sample' ? 'active' : ''}`}
-                onClick={() => setCompareRightMode('sample')}
+                onClick={() => onChangeCompareRightMode('sample')}
                 data-testid="compare-sample-btn"
               >
                 <CompareIcon size={16} />
@@ -600,7 +613,7 @@ export const PosePlayer: React.FC<PosePlayerProps> = ({
             <button
               type="button"
               className={`seg-btn ${layoutMode === 'single' ? 'active' : ''}`}
-              onClick={() => setLayoutMode('single')}
+              onClick={() => onChangeLayoutMode('single')}
               data-testid="layout-single-btn"
             >
               <SingleViewIcon size={16} />
@@ -609,7 +622,7 @@ export const PosePlayer: React.FC<PosePlayerProps> = ({
             <button
               type="button"
               className={`seg-btn ${layoutMode === 'compare' ? 'active' : ''}`}
-              onClick={() => setLayoutMode('compare')}
+              onClick={() => onChangeLayoutMode('compare')}
               data-testid="layout-compare-btn"
             >
               <CompareIcon size={16} />
@@ -658,8 +671,8 @@ export const PosePlayer: React.FC<PosePlayerProps> = ({
           aria-label={isPlaying ? '暂停播放' : '开始播放'}
         >
           {layoutMode === 'compare' && (
-            <span className="pane-badge">
-              {isVideoActive ? '实拍视频 + 骨架' : sample.title}
+            <span className={`pane-badge ${isSampleCompare && sample.isError ? 'err' : ''}`}>
+              {leftPaneLabel}
             </span>
           )}
 
@@ -729,7 +742,13 @@ export const PosePlayer: React.FC<PosePlayerProps> = ({
             className="player-stage"
             onClick={() => void handlePlayPause()}
           >
-            <span className="pane-badge accent">{rightPaneLabel}</span>
+            <span
+              className={`pane-badge ${
+                isSampleCompare && compareSample?.isError ? 'err' : 'accent'
+              }`}
+            >
+              {rightPaneLabel}
+            </span>
 
             {isCompareSampleVideo && compareSample?.video ? (
               <video

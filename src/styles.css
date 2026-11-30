@@ -289,7 +289,7 @@ input {
 .player-stage {
   position: relative;
   width: 100%;
-  height: clamp(380px, 56vh, 520px);
+  height: clamp(410px, 58vh, 550px);
   background: radial-gradient(circle at 50% 35%, #16243d 0%, #09111f 100%);
   border-radius: 16px;
   overflow: hidden;
@@ -322,6 +322,11 @@ input {
 .pane-badge.accent {
   background: rgba(15, 41, 66, 0.85);
   border-color: rgba(125, 211, 252, 0.35);
+}
+
+.pane-badge.err {
+  background: rgba(153, 27, 27, 0.88);
+  border-color: rgba(254, 202, 202, 0.45);
 }
 
 .stage-video {
@@ -792,6 +797,66 @@ input {
   font-size: 0.96rem;
   color: var(--text-muted);
   font-weight: 500;
+}
+
+.right-compare-summary {
+  border-radius: 14px;
+  padding: 13px 16px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.right-compare-summary.err {
+  background: var(--err-soft);
+  border-color: var(--err-border);
+}
+
+.right-compare-summary.ok {
+  background: var(--ok-soft);
+  border-color: var(--ok-border);
+}
+
+.right-compare-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.right-compare-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.right-compare-badge {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.right-compare-badge.ok {
+  color: var(--ok);
+}
+
+.right-compare-badge.err {
+  color: var(--err);
+}
+
+.right-compare-body {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.right-compare-conf {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Model / Probability Comparison */
