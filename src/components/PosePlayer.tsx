@@ -217,9 +217,10 @@ export function PosePlayer({
     const hasVideoFrame = Boolean(video && video.readyState >= 2);
 
     if (viewModeRef.current === 'split') {
-      const pad = 12;
-      const gap = 12;
-      const horizontal = cw >= 640;
+      const compact = cw < 640;
+      const pad = compact ? 4 : 12;
+      const gap = compact ? 4 : 12;
+      const horizontal = !compact || srcH > srcW;
       const leftRect = horizontal
         ? { x: pad, y: pad, w: (cw - pad * 2 - gap) / 2, h: ch - pad * 2 }
         : { x: pad, y: pad, w: cw - pad * 2, h: (ch - pad * 2 - gap) / 2 };
@@ -291,7 +292,7 @@ export function PosePlayer({
         drawSkeleton(ctx, frame, pose.width, pose.height, rdx, rdy, rdw, rdh);
       }
       ctx.restore();
-      drawPanePill(ctx, '提取骨架（COCO-17）', rightRect.x + 12, rightRect.y + 12);
+      drawPanePill(ctx, compact ? '骨架' : '提取骨架（COCO-17）', rightRect.x + 12, rightRect.y + 12);
       return;
     }
 
