@@ -176,7 +176,7 @@ export default function App() {
               data-testid="open-model-menu"
             >
               <BarChartIcon size={16} />
-              <span>模型对比</span>
+              <span>模型对比 · +{(experiment.sixFoldMeanAcc - experiment.zeroShotMeanAcc).toFixed(2)} 个百分点</span>
             </button>
           )}
         </div>
@@ -201,16 +201,6 @@ export default function App() {
         </button>
       </header>
       {error && <p role="alert">{error}</p>}
-
-      {experiment && (
-        <aside className="experiment-highlight" aria-label="六折实验五分类准确率">
-          <span>六折实验 · 五分类准确率</span>
-          <strong>{experiment.zeroShotMeanAcc.toFixed(2)}% → {experiment.sixFoldMeanAcc.toFixed(2)}%</strong>
-          <strong className="experiment-gain">
-            提升 {(experiment.sixFoldMeanAcc - experiment.zeroShotMeanAcc).toFixed(2)} 个百分点
-          </strong>
-        </aside>
-      )}
 
       {clip && progress === null && (
         <PosePlayer

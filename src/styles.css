@@ -82,16 +82,3 @@ footer button.active { background: #1d1d1f; color: #fff; border-color: #1d1d1f; 
   .model-bar-row { grid-template-columns: 1fr; gap: 8px; }
   .model-stats-strip { grid-template-columns: 1fr; }
 }
-
-
-.experiment-highlight {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  padding: 10px clamp(14px, 3vw, 48px);
-  background: #f5f5f7;
-  color: #1d1d1f;
-}
-.experiment-highlight strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
-.experiment-highlight .experiment-gain { color: #0055aa; }
