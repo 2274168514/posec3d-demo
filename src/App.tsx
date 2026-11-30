@@ -10,6 +10,7 @@ interface Clip {
   url: string;
   pose: PoseData;
   result: string;
+  uploadedCategory?: string;
   modelCompare?: ModelCompareInfo;
 }
 
@@ -111,6 +112,7 @@ export default function App() {
       setSelection('upload');
       setClip({
         title: file.name,
+        uploadedCategory: prediction?.predLabelZh,
         url,
         pose,
         result: prediction
@@ -146,7 +148,7 @@ export default function App() {
         <strong>PoseC3D</strong>
         <div className="header-right">
           <label className="examples">
-            示例
+            类别
             <select
               aria-label="选择实拍示例"
               value={selection}
@@ -157,7 +159,7 @@ export default function App() {
               }}
             >
               {!selection && <option value="">选择</option>}
-              {selection === 'upload' && <option value="upload">我的视频</option>}
+              {selection === 'upload' && <option value="upload">{clip?.uploadedCategory ?? "我的视频"}</option>}
               {samples.map((sample) => (
                 <option key={sample.id} value={sample.id}>
                   {sample.title}
@@ -178,10 +180,6 @@ export default function App() {
             </button>
           )}
         </div>
-      </header>
-
-      <section className="hero">
-        <h1>人体动作识别</h1>
         <input
           type="file"
           ref={input}
@@ -201,12 +199,11 @@ export default function App() {
           <UploadIcon size={20} />
           {progress === null ? '上传视频' : `分析中 ${Math.round(progress * 100)}%`}
         </button>
-        {error && <p role="alert">{error}</p>}
-      </section>
+      </header>
+      {error && <p role="alert">{error}</p>}
 
       {clip && progress === null && (
         <PosePlayer
-          key={clip.url}
           title={clip.title}
           url={clip.url}
           pose={clip.pose}
