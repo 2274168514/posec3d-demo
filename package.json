@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:public": "npm run build && node scripts/public-build.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",

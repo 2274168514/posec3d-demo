@@ -1,10 +1,11 @@
+import { MotionTrace } from './MotionTrace';
 import React from 'react';
-import type { ExperimentSummary, PosePrediction, SampleMeta } from '../types';
+import type { PoseData, PosePrediction, SampleMeta } from '../types';
 import { AlertCircleIcon, CheckCircleIcon, SparklesIcon } from './Icons';
 
 interface ResultPanelProps {
   sample: SampleMeta;
-  experiment: ExperimentSummary;
+  pose: PoseData | null;
   comparingSample: SampleMeta | null;
   uploadAnalyzing: boolean;
   uploadProgress: number;
@@ -13,7 +14,7 @@ interface ResultPanelProps {
 
 export const ResultPanel: React.FC<ResultPanelProps> = ({
   sample,
-  experiment,
+  pose,
   comparingSample,
   uploadAnalyzing,
   uploadProgress,
@@ -38,113 +39,28 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
     sample.zeroShotPredClass !== sample.trueClass &&
     sample.predClass === sample.trueClass;
 
-  const radius = 44;
-  const circumference = 2 * Math.PI * radius;
-  const ringRatio = isUploaded && uploadAnalyzing ? 0 : Math.min(1, Math.max(0, confValue));
-  const strokeDashoffset = circumference * (1 - ringRatio);
-
+  const hasScore = !isUploaded || Boolean(uploadPrediction);
   return (
     <aside className="result-panel" aria-label="动作识别结果" data-testid="result-panel">
-      <div className="result-header">
-        {isUploaded ? (
-          <span className="status-pill upload" data-testid="status-pill">
-            <SparklesIcon size={17} />
-            <span>{sidePrefix}实时上传识别</span>
+      <div className="prediction-cover">
+        <div className="result-header"><h2>识别结果</h2>
+          <span className={`status-pill ${isError ? 'err' : 'ok'}`} data-testid="status-pill">
+            {isUploaded ? <SparklesIcon size={14}/> : isError ? <AlertCircleIcon size={14}/> : <CheckCircleIcon size={14}/>}
+            {sidePrefix}{isUploaded ? '上传分析' : isError ? '误判示例' : '识别正确'}
           </span>
-        ) : isError ? (
-          <span className="status-pill err" data-testid="status-pill">
-            <AlertCircleIcon size={17} />
-            <span>{sidePrefix}误判示例</span>
-          </span>
-        ) : (
-          <span className="status-pill ok" data-testid="status-pill">
-            <CheckCircleIcon size={17} />
-            <span>{sidePrefix}识别正确</span>
-          </span>
-        )}
+        </div>
+        <div className="prediction-body" data-testid={isError ? 'error-verdict' : undefined}>
+          <div><span className="cover-label">模型预测</span><strong className="verdict-hero" data-testid="pred-label">{predLabel}</strong></div>
+          {pose && <MotionTrace pose={pose}/>}
+        </div>
+        {!isUploaded && <div className="truth">真实动作 <strong data-testid="true-label">{sample.trueLabelZh}</strong></div>}
       </div>
-
-      {isUploaded ? (
-        <div className="verdict-single">
-          <span className="verdict-label">模型预测</span>
-          <strong className="verdict-hero" data-testid="pred-label">
-            {predLabel}
-          </strong>
-          {uploadAnalyzing && (
-            <div className="upload-progress-wrap">
-              <div className="meter-track">
-                <div
-                  className="meter-fill accent"
-                  style={{ width: `${Math.round(uploadProgress * 100)}%` }}
-                />
-              </div>
-              <span className="upload-progress-text">
-                提取人体骨架 {Math.round(uploadProgress * 100)}%
-              </span>
-            </div>
-          )}
-        </div>
-      ) : isError ? (
-        <div className="verdict-grid" data-testid="error-verdict">
-          <div className="verdict-box">
-            <span className="verdict-label">实际动作</span>
-            <strong className="verdict-value" data-testid="true-label">
-              {sample.trueLabelZh}
-            </strong>
-          </div>
-          <div className="verdict-box error-highlight">
-            <span className="verdict-label">模型判为</span>
-            <strong className="verdict-value" data-testid="pred-label">
-              {sample.predLabelZh}
-            </strong>
-          </div>
-        </div>
-      ) : (
-        <div className="verdict-grid">
-          <div className="verdict-box primary">
-            <span className="verdict-label">模型预测</span>
-            <strong className="verdict-value" data-testid="pred-label">
-              {sample.predLabelZh}
-            </strong>
-          </div>
-          <div className="verdict-box">
-            <span className="verdict-label">真实动作</span>
-            <strong className="verdict-value" data-testid="true-label">
-              {sample.trueLabelZh}
-            </strong>
-          </div>
-        </div>
-      )}
-
-      <div className="confidence-ring-card">
-        <div className="ring-wrap">
-          <svg className="ring-svg" viewBox="0 0 108 108" aria-hidden="true">
-            <circle className="ring-bg" cx="54" cy="54" r={radius} />
-            <circle
-              className={`ring-fg ${isError ? 'err' : 'accent'}`}
-              cx="54"
-              cy="54"
-              r={radius}
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeDashoffset}
-            />
-          </svg>
-          <span
-            className={`ring-center-value ${isError ? 'err' : 'accent'}`}
-            data-testid="clip-confidence"
-          >
-            {isUploaded && uploadAnalyzing ? '—' : `${confPct}%`}
-          </span>
-        </div>
-
-        <div className="ring-info">
-          <span className="card-label">预测置信度</span>
-          <span className="ring-sub">
-            {isUploaded ? '实时骨架推理' : '当前片段得分'}
-          </span>
-        </div>
-      </div>
-
+      <section className="readout">
+        <div className="score-line"><span>{isUploaded ? '上传片段置信度' : '当前片段置信度'}</span>
+          <strong data-testid="clip-confidence">{hasScore ? confPct : '—'}{hasScore && <small>%</small>}</strong></div>
+        <div className="score-track"><i style={{width: `${hasScore ? confPct : 0}%`}} /></div>
+        {isUploaded && uploadAnalyzing && <p role="status">正在提取骨架 · {Math.round(uploadProgress * 100)}%</p>}
+      </section>
       {comparingSample && (
         <div
           className={`right-compare-summary ${comparingSample.isError ? 'err' : 'ok'}`}
@@ -216,12 +132,8 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
         </div>
       ) : null}
 
-      <div className="benchmark-card" data-testid="benchmark-card">
-        <span className="benchmark-label">六折平均准确率</span>
-        <strong className="benchmark-value">
-          {experiment.sixFoldMeanAcc.toFixed(2)}%
-        </strong>
-      </div>
+      <div className="clip-info"><span>片段时长</span><strong>{sample.durationSec.toFixed(1)} s</strong>
+        <span>画面尺寸</span><strong>{sample.originalWidth} × {sample.originalHeight}</strong></div>
     </aside>
   );
 };

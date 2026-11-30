@@ -137,11 +137,11 @@ function renderStageCanvas(
 
   if (!options.hasUnderlyingVideo) {
     ctx.save();
-    ctx.fillStyle = options.heatmapMode ? '#081020' : '#0d1729';
+    ctx.fillStyle = '#162523';
     ctx.fillRect(offsetX, offsetY, drawW, drawH);
 
     ctx.strokeStyle = options.heatmapMode
-      ? 'rgba(56, 189, 248, 0.12)'
+      ? 'rgba(165, 212, 179, 0.12)'
       : 'rgba(148, 163, 184, 0.12)';
     ctx.lineWidth = 1;
     for (let i = 1; i < 6; i += 1) {
@@ -159,7 +159,7 @@ function renderStageCanvas(
       ctx.stroke();
     }
 
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.36)';
+    ctx.strokeStyle = 'rgba(165, 212, 179, 0.36)';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(offsetX + 0.75, offsetY + 0.75, drawW - 1.5, drawH - 1.5);
     ctx.restore();
@@ -188,8 +188,8 @@ function renderStageCanvas(
       if (sc < KPT_THRESHOLD) continue;
       const intensity = Math.min(1, Math.max(0.28, sc));
       const grad = ctx.createRadialGradient(x, y, 0, x, y, sigma);
-      grad.addColorStop(0, `rgba(125, 211, 252, ${0.95 * intensity})`);
-      grad.addColorStop(0.45, `rgba(14, 165, 233, ${0.52 * intensity})`);
+      grad.addColorStop(0, `rgba(224, 249, 137, ${0.95 * intensity})`);
+      grad.addColorStop(0.45, `rgba(161, 216, 98, ${0.52 * intensity})`);
       grad.addColorStop(1, 'rgba(8, 16, 32, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -230,9 +230,9 @@ function renderStageCanvas(
   ctx.save();
   ctx.globalAlpha = options.heatmapMode ? 0.78 : 1;
   drawBoneGroup(HEAD_BONES, '#cbd5e1');
-  drawBoneGroup(TORSO_BONES, '#38bdf8');
-  drawBoneGroup(LEFT_BONES, '#34d399');
-  drawBoneGroup(RIGHT_BONES, '#fbbf24');
+  drawBoneGroup(TORSO_BONES, '#e5f593');
+  drawBoneGroup(LEFT_BONES, '#81e3bc');
+  drawBoneGroup(RIGHT_BONES, '#ffb96e');
 
   for (let j = 0; j < mapped.length; j += 1) {
     const [x, y, sc] = mapped[j];
@@ -544,12 +544,12 @@ export const PosePlayer: React.FC<PosePlayerProps> = ({
       ? `左侧 · 实际${sample.trueLabelZh}（误判${sample.predLabelZh} ${(sample.confKway * 100).toFixed(1)}%）`
       : `左侧 · ${sample.title} ${(sample.confKway * 100).toFixed(1)}%`
     : isVideoActive
-      ? '实拍视频 + 骨架'
-      : sample.title;
+      ? showSkeleton ? '实拍 · 骨架叠加' : '实拍视频'
+      : '人体骨架';
 
   const rightPaneLabel =
     compareRightMode === 'heatmap'
-      ? 'PoseC3D 高斯热图'
+      ? '关键点热图'
       : compareSample
         ? compareSample.isError
           ? `右侧对比 · 实际${compareSample.trueLabelZh}→判为${compareSample.predLabelZh} ${(compareSample.confKway * 100).toFixed(1)}%`

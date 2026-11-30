@@ -331,14 +331,9 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-shell">
-      <header className="page-header">
-        <div>
-          <h1>PoseC3D 健身动作识别</h1>
-          <p className="subtitle">
-            基于 2D 骨架热图体与 3D 卷积网络的自采动作识别与迁移微调系统
-          </p>
-        </div>
-
+      <header className="masthead">
+        <a className="wordmark" href="#workbench" aria-label="PoseC3D 动作回放"><span className="brand-mark" aria-hidden="true"><i/><i/><i/></span>PoseC3D</a>
+        <nav aria-label="演示导航"><a href="#workbench">动作回放</a><a href="#samples">样本库</a><a href="#experiments">实验结果</a></nav>
         <div className="header-actions">
           <input
             ref={fileInputRef}
@@ -364,6 +359,14 @@ export const App: React.FC = () => {
         </div>
       </header>
 
+      <section className="page-intro" id="workbench">
+        <div><h1>人体动作识别</h1><p>回放自采健身片段，对照人体骨架与模型预测。</p></div>
+        <dl className="intro-stats">
+          <div><dt>动作类别</dt><dd>{regularSamples.length}</dd></div>
+          <div><dt>测试片段</dt><dd>{manifest.experiment.totalClips}</dd></div>
+          <div><dt>六折平均准确率</dt><dd>{manifest.experiment.sixFoldMeanAcc.toFixed(2)}<small>%</small></dd></div>
+        </dl>
+      </section>
       <main className="main-grid">
         <div className="left-column">
           <PosePlayer
@@ -386,7 +389,22 @@ export const App: React.FC = () => {
             onUploadFile={(f) => void handleUploadFile(f)}
           />
 
-          <section className="selector-card" aria-label="动作样本选择">
+
+        </div>
+
+        <div className="right-column">
+          <ResultPanel
+            sample={currentSample}
+            pose={poseData}
+            comparingSample={activeComparingSample}
+            uploadAnalyzing={uploadAnalyzing}
+            uploadProgress={uploadProgress}
+            uploadPrediction={uploadPrediction}
+          />
+        </div>
+      </main>
+          <section id="samples" className="selector-card" aria-label="动作样本选择">
+            <h2>动作样本库</h2>
             <div className="selector-bar">
               <div className="action-buttons">
                 {regularSamples.map((s) => {
@@ -400,8 +418,8 @@ export const App: React.FC = () => {
                       aria-pressed={active}
                       data-testid={`sample-btn-${s.trueClass}`}
                     >
-                      {getActionIcon(s.trueClass, 18)}
-                      <span>{s.title}</span>
+                      <img className="sample-thumb" src={`./thumbnails/${s.id}.png`} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />
+                      <span>{s.title}<small>{s.durationSec.toFixed(1)} s</small></span>
                     </button>
                   );
                 })}
@@ -434,21 +452,9 @@ export const App: React.FC = () => {
               )}
             </div>
           </section>
-        </div>
 
-        <div className="right-column">
-          <ResultPanel
-            sample={currentSample}
-            experiment={manifest.experiment}
-            comparingSample={activeComparingSample}
-            uploadAnalyzing={uploadAnalyzing}
-            uploadProgress={uploadProgress}
-            uploadPrediction={uploadPrediction}
-          />
-        </div>
-      </main>
-
-      <section className="showcase-section" aria-label="方法流程与实验对比">
+      <section id="experiments" className="showcase-section" aria-label="方法流程与实验对比">
+        <h2 className="section-title">方法与实验结果</h2>
         <div className="pipeline-grid">
           {pipelineSteps.map((step, idx) => (
             <React.Fragment key={step.title}>
@@ -470,7 +476,7 @@ export const App: React.FC = () => {
           <div className="analytics-card">
             <div className="analytics-head">
               <BarChartIcon size={20} />
-              <h2>四组初始化与迁移微调对比</h2>
+              <h2>初始化与迁移效果</h2>
             </div>
             <div className="bar-stack">
               {(manifest.experiment.experimentComparison ?? []).map((item) => (
@@ -495,7 +501,7 @@ export const App: React.FC = () => {
           <div className="analytics-card">
             <div className="analytics-head">
               <LayersIcon size={20} />
-              <h2>五类动作六折测试准确率</h2>
+              <h2>各动作测试准确率</h2>
             </div>
             <div className="bar-stack">
               {(manifest.experiment.perClassAcc ?? []).map((item) => {
