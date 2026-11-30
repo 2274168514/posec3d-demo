@@ -1,0 +1,199 @@
+{
+  "experiment": {
+    "folds": 6,
+    "totalClips": 275,
+    "sixFoldMeanAcc": 96.97,
+    "zeroShotMeanAcc": 94.25,
+    "meanClassAcc": 97.18,
+    "ucfReproTop1": 86.36,
+    "experimentComparison": [
+      {
+        "name": "从零训练",
+        "acc": 84.72,
+        "highlight": false
+      },
+      {
+        "name": "UCF101 零样本",
+        "acc": 94.25,
+        "highlight": false
+      },
+      {
+        "name": "K400 预训练微调",
+        "acc": 95.39,
+        "highlight": false
+      },
+      {
+        "name": "UCF101 迁移微调",
+        "acc": 96.97,
+        "highlight": true
+      }
+    ],
+    "perClassAcc": [
+      {
+        "cls": "lunge",
+        "labelZh": "弓步",
+        "acc": 100.0,
+        "correct": 60,
+        "total": 60
+      },
+      {
+        "cls": "wall_push_up",
+        "labelZh": "扶墙俯卧撑",
+        "acc": 98.36,
+        "correct": 60,
+        "total": 61
+      },
+      {
+        "cls": "jumping_jack",
+        "labelZh": "开合跳",
+        "acc": 98.11,
+        "correct": 52,
+        "total": 53
+      },
+      {
+        "cls": "push_up",
+        "labelZh": "俯卧撑",
+        "acc": 97.44,
+        "correct": 38,
+        "total": 39
+      },
+      {
+        "cls": "squat",
+        "labelZh": "深蹲",
+        "acc": 88.71,
+        "correct": 55,
+        "total": 62
+      }
+    ]
+  },
+  "defaultDisplayMode": "video",
+  "classifier": "samples/classifier.json",
+  "samples": [
+    {
+      "id": "squat_s02_side_02_seg0",
+      "title": "深蹲",
+      "trueClass": "squat",
+      "trueLabelZh": "深蹲",
+      "predClass": "squat",
+      "predLabelZh": "深蹲",
+      "confKway": 0.998,
+      "zeroShotPredClass": "squat",
+      "zeroShotPredLabelZh": "深蹲",
+      "zeroShotConf": 0.973,
+      "isError": false,
+      "durationSec": 6.0,
+      "width": 256,
+      "height": 455,
+      "originalWidth": 720,
+      "originalHeight": 1280,
+      "orientation": "portrait",
+      "pose": "samples/squat_s02_side_02_seg0.pose.json",
+      "video": "samples/squat_s02_side_02_seg0.mp4"
+    },
+    {
+      "id": "jumping_jack_s02_front_02_seg0",
+      "title": "开合跳",
+      "trueClass": "jumping_jack",
+      "trueLabelZh": "开合跳",
+      "predClass": "jumping_jack",
+      "predLabelZh": "开合跳",
+      "confKway": 1.0,
+      "zeroShotPredClass": "jumping_jack",
+      "zeroShotPredLabelZh": "开合跳",
+      "zeroShotConf": 0.988,
+      "isError": false,
+      "durationSec": 6.0,
+      "width": 256,
+      "height": 455,
+      "originalWidth": 720,
+      "originalHeight": 1280,
+      "orientation": "portrait",
+      "pose": "samples/jumping_jack_s02_front_02_seg0.pose.json",
+      "video": "samples/jumping_jack_s02_front_02_seg0.mp4"
+    },
+    {
+      "id": "lunge_s02_side_02_seg0",
+      "title": "弓步",
+      "trueClass": "lunge",
+      "trueLabelZh": "弓步",
+      "predClass": "lunge",
+      "predLabelZh": "弓步",
+      "confKway": 0.994,
+      "zeroShotPredClass": "squat",
+      "zeroShotPredLabelZh": "深蹲",
+      "zeroShotConf": 0.758,
+      "isError": false,
+      "durationSec": 6.01,
+      "width": 256,
+      "height": 455,
+      "originalWidth": 720,
+      "originalHeight": 1280,
+      "orientation": "portrait",
+      "pose": "samples/lunge_s02_side_02_seg0.pose.json",
+      "video": "samples/lunge_s02_side_02_seg0.mp4"
+    },
+    {
+      "id": "push_up_s05_side_05_seg2",
+      "title": "俯卧撑",
+      "trueClass": "push_up",
+      "trueLabelZh": "俯卧撑",
+      "predClass": "push_up",
+      "predLabelZh": "俯卧撑",
+      "confKway": 1.0,
+      "zeroShotPredClass": "push_up",
+      "zeroShotPredLabelZh": "俯卧撑",
+      "zeroShotConf": 1.0,
+      "isError": false,
+      "durationSec": 6.0,
+      "width": 455,
+      "height": 256,
+      "originalWidth": 1280,
+      "originalHeight": 720,
+      "orientation": "landscape",
+      "pose": "samples/push_up_s05_side_05_seg2.pose.json",
+      "video": "samples/push_up_s05_side_05_seg2.mp4"
+    },
+    {
+      "id": "wall_push_up_s03_side_03_seg0",
+      "title": "扶墙俯卧撑",
+      "trueClass": "wall_push_up",
+      "trueLabelZh": "扶墙俯卧撑",
+      "predClass": "wall_push_up",
+      "predLabelZh": "扶墙俯卧撑",
+      "confKway": 1.0,
+      "zeroShotPredClass": "wall_push_up",
+      "zeroShotPredLabelZh": "扶墙俯卧撑",
+      "zeroShotConf": 1.0,
+      "isError": false,
+      "durationSec": 6.0,
+      "width": 256,
+      "height": 455,
+      "originalWidth": 720,
+      "originalHeight": 1280,
+      "orientation": "portrait",
+      "pose": "samples/wall_push_up_s03_side_03_seg0.pose.json",
+      "video": "samples/wall_push_up_s03_side_03_seg0.mp4"
+    },
+    {
+      "id": "squat_s01_front_01_seg2",
+      "title": "误判示例",
+      "trueClass": "squat",
+      "trueLabelZh": "深蹲",
+      "predClass": "lunge",
+      "predLabelZh": "弓步",
+      "confKway": 0.737,
+      "zeroShotPredClass": "squat",
+      "zeroShotPredLabelZh": "深蹲",
+      "zeroShotConf": 0.733,
+      "isError": true,
+      "durationSec": 6.0,
+      "width": 256,
+      "height": 454,
+      "originalWidth": 320,
+      "originalHeight": 568,
+      "orientation": "portrait",
+      "pose": "samples/squat_s01_front_01_seg2.pose.json",
+      "video": "samples/squat_s01_front_01_seg2.mp4"
+    }
+  ]
+}
