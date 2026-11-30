@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PoseData, PoseFrame } from '../types';
-import { CompareIcon, PauseIcon, PlayIcon, SkeletonIcon } from './Icons';
+import { BarChartIcon, CompareIcon, PauseIcon, PlayIcon, ReplayIcon, SkeletonIcon } from './Icons';
 
 export interface ModelCompareInfo {
   officialLabel: string;
@@ -19,6 +19,11 @@ export interface PosePlayerProps {
   pose: PoseData;
   result: string;
   modelCompare?: ModelCompareInfo;
+  autoCycle?: boolean;
+  onToggleAutoCycle?: () => void;
+  onEnded?: () => void;
+  showModelCompare?: boolean;
+  onToggleModelCompare?: () => void;
 }
 
 type PlayerViewMode = 'split' | 'overlay';
@@ -157,7 +162,18 @@ function drawPanePill(ctx: CanvasRenderingContext2D, text: string, x: number, y:
   ctx.restore();
 }
 
-export function PosePlayer({ title, url, pose, result, modelCompare }: PosePlayerProps) {
+export function PosePlayer({
+  title,
+  url,
+  pose,
+  result,
+  modelCompare,
+  autoCycle = false,
+  onToggleAutoCycle,
+  onEnded,
+  showModelCompare = false,
+  onToggleModelCompare,
+}: PosePlayerProps) {
   const viewerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -217,7 +233,7 @@ export function PosePlayer({ title, url, pose, result, modelCompare }: PosePlaye
         ? { x: leftRect.x + leftRect.w + gap, y: pad, w: leftRect.w, h: leftRect.h }
         : { x: pad, y: leftRect.y + leftRect.h + gap, w: leftRect.w, h: leftRect.h };
 
-      // Left pane: original video
+      // Left pane: original video + optional skeleton overlay
       const lScale = Math.min(leftRect.w / srcW, leftRect.h / srcH);
       const ldw = srcW * lScale;
       const ldh = srcH * lScale;
@@ -233,8 +249,16 @@ export function PosePlayer({ title, url, pose, result, modelCompare }: PosePlaye
       if (hasVideoFrame && video) {
         ctx.drawImage(video, ldx, ldy, ldw, ldh);
       }
+      if (showSkeletonRef.current && frame) {
+        drawSkeleton(ctx, frame, pose.width, pose.height, ldx, ldy, ldw, ldh);
+      }
       ctx.restore();
-      drawPanePill(ctx, `原始视频 · ${title}`, leftRect.x + 12, leftRect.y + 12);
+      drawPanePill(
+        ctx,
+        showSkeletonRef.current ? `原视频 + 骨架 · ${title}` : `原始视频 · ${title}`,
+        leftRect.x + 12,
+        leftRect.y + 12,
+      );
 
       // Right pane: synchronized pure 2D skeleton
       const rScale = Math.min(rightRect.w / srcW, rightRect.h / srcH);
@@ -292,7 +316,6 @@ export function PosePlayer({ title, url, pose, result, modelCompare }: PosePlaye
     }
   }, [pose, title]);
 
-  // Observe canvas size for crisp DPR rendering & resize alignment
   useEffect(() => {
     const el = canvasRef.current;
     if (!el) return;
@@ -313,7 +336,6 @@ export function PosePlayer({ title, url, pose, result, modelCompare }: PosePlaye
     };
   }, [drawFrame]);
 
-  // Auto-play on mount / clip change
   useEffect(() => {
     const video = videoRef.current;
     playingRef.current = true;
@@ -334,7 +356,6 @@ export function PosePlayer({ title, url, pose, result, modelCompare }: PosePlaye
     drawFrame();
   }, [viewMode, showSkeleton, drawFrame]);
 
-  // Continuous animation loop synced to video clock
   useEffect(() => {
     if (!isPlaying) return;
     let rafId = 0;
@@ -424,7 +445,7 @@ export function PosePlayer({ title, url, pose, result, modelCompare }: PosePlaye
         autoPlay
         muted
         playsInline
-        loop
+        loop={!autoCycle}
         preload="auto"
         onLoadedMetadata={(e) => {
           const vid = e.currentTarget;
@@ -458,11 +479,18 @@ export function PosePlayer({ title, url, pose, result, modelCompare }: PosePlaye
           setIsPlaying(true);
         }}
         onPause={() => {
+          const vid = videoRef.current;
+          if (vid && vid.ended && autoCycle) return;
           if (playingRef.current) {
             playingRef.current = false;
             setIsPlaying(false);
           }
           drawFrame();
+        }}
+        onEnded={() => {
+          if (autoCycle) {
+            onEnded?.();
+          }
         }}
       />
 
@@ -505,7 +533,7 @@ export function PosePlayer({ title, url, pose, result, modelCompare }: PosePlaye
       <footer>
         <div className="footer-main">
           <strong data-testid="footer-result">{result}</strong>
-          {modelCompare && (
+          {showModelCompare && modelCompare && (
             <div className="footer-compare" data-testid="footer-model-compare">
               <span>
                 <em className="origin-badge official">官方原模型</em>
@@ -527,6 +555,28 @@ export function PosePlayer({ title, url, pose, result, modelCompare }: PosePlaye
         </div>
 
         <div className="footer-actions">
+          {onToggleAutoCycle && (
+            <button
+              type="button"
+              className={autoCycle ? 'active' : ''}
+              onClick={onToggleAutoCycle}
+              data-testid="toggle-auto-cycle"
+            >
+              <ReplayIcon size={15} />
+              <span>{autoCycle ? '自动切换' : '单段循环'}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            className={showSkeleton ? 'active' : ''}
+            onClick={() => setShowSkeleton((v) => !v)}
+            data-testid="toggle-skeleton"
+          >
+            <SkeletonIcon size={16} />
+            <span>{showSkeleton ? '原视频骨架：开' : '原视频骨架：关'}</span>
+          </button>
+
           <button
             type="button"
             className={viewMode === 'split' ? 'active' : ''}
@@ -534,18 +584,18 @@ export function PosePlayer({ title, url, pose, result, modelCompare }: PosePlaye
             data-testid="toggle-compare-mode"
           >
             <CompareIcon size={16} />
-            <span>{viewMode === 'split' ? '骨架对比中 · 切视频叠加' : '视频叠加中 · 切骨架对比'}</span>
+            <span>{viewMode === 'split' ? '骨架对比中' : '视频叠加中'}</span>
           </button>
 
-          {viewMode === 'overlay' && (
+          {onToggleModelCompare && (
             <button
               type="button"
-              className={showSkeleton ? 'active' : ''}
-              onClick={() => setShowSkeleton((v) => !v)}
-              data-testid="toggle-skeleton"
+              className={showModelCompare ? 'active' : ''}
+              onClick={onToggleModelCompare}
+              data-testid="toggle-model-compare"
             >
-              <SkeletonIcon size={16} />
-              <span>{showSkeleton ? '隐藏骨架' : '显示骨架'}</span>
+              <BarChartIcon size={16} />
+              <span>{showModelCompare ? '收起模型对比' : '查看模型对比'}</span>
             </button>
           )}
         </div>

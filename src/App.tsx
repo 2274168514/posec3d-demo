@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PosePlayer, type ModelCompareInfo } from './components/PosePlayer';
 import { ResultPanel } from './components/ResultPanel';
 import { UploadIcon } from './components/Icons';
@@ -26,13 +26,16 @@ export default function App() {
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [selection, setSelection] = useState('');
+  const [autoCycle, setAutoCycle] = useState(true);
+  const [showComparePanel, setShowComparePanel] = useState(false);
+
   const input = useRef<HTMLInputElement>(null);
   const version = useRef(0);
   const uploadedUrl = useRef('');
   const classifierPath = useRef('');
   const working = useRef(false);
 
-  async function selectSample(sample: SampleMeta) {
+  const selectSample = useCallback(async (sample: SampleMeta) => {
     const request = ++version.current;
     setError('');
     try {
@@ -68,7 +71,7 @@ export default function App() {
         setError(err instanceof Error ? err.message : '示例加载失败。');
       }
     }
-  }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -89,7 +92,7 @@ export default function App() {
       active = false;
       if (uploadedUrl.current) URL.revokeObjectURL(uploadedUrl.current);
     };
-  }, []);
+  }, [selectSample]);
 
   async function upload(file: File) {
     if (working.current) return;
@@ -122,6 +125,13 @@ export default function App() {
       setProgress(null);
     }
   }
+
+  const handleVideoEnded = useCallback(() => {
+    if (!autoCycle || selection === 'upload' || samples.length === 0) return;
+    const idx = samples.findIndex((s) => s.id === selection);
+    const next = samples[(idx + 1) % samples.length];
+    if (next) void selectSample(next);
+  }, [autoCycle, selection, samples, selectSample]);
 
   return (
     <main
@@ -180,9 +190,21 @@ export default function App() {
         {error && <p role="alert">{error}</p>}
       </section>
 
-      {clip && progress === null && <PosePlayer key={clip.url} {...clip} />}
+      {clip && progress === null && (
+        <PosePlayer
+          key={clip.url}
+          {...clip}
+          autoCycle={selection !== 'upload' && autoCycle}
+          onToggleAutoCycle={
+            selection !== 'upload' ? () => setAutoCycle((v) => !v) : undefined
+          }
+          onEnded={handleVideoEnded}
+          showModelCompare={showComparePanel}
+          onToggleModelCompare={() => setShowComparePanel((v) => !v)}
+        />
+      )}
 
-      {experiment && <ResultPanel experiment={experiment} />}
+      {showComparePanel && experiment && <ResultPanel experiment={experiment} />}
     </main>
   );
 }
